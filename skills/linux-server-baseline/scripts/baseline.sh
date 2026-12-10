@@ -13,12 +13,14 @@ PUBKEY_FILE=""
 ENABLE_FORWARD=0
 VERIFIED=0
 DRY_RUN=0
+SKIP_UPDATE=0
+REBOOT_REQUIRED=0
 HOSTNAME_PLATFORM=""
 HOSTNAME_REGION=""
 
 usage() {
   echo "usage: baseline.sh [--ssh-port N] [--app-ports '80 443'] [--pubkey-file PATH]"
-  echo "                   [--forward] [--i-verified] [--dry-run]"
+  echo "                   [--forward] [--i-verified] [--dry-run] [--skip-update]"
   echo "                   [--platform NAME] [--region CODE]"
 }
 
@@ -32,6 +34,7 @@ while [ "$#" -gt 0 ]; do
     --forward)      ENABLE_FORWARD=1; shift ;;
     --i-verified)   VERIFIED=1; shift ;;
     --dry-run)      DRY_RUN=1; shift ;;
+    --skip-update)  SKIP_UPDATE=1; shift ;;
     -h|--help)      usage; exit 0 ;;
     *) echo "unknown arg: $1" >&2; usage; exit 2 ;;
   esac
@@ -131,7 +134,8 @@ Now verify from another machine, in a NEW connection:
   ssh -o PreferredAuthentications=publickey $NEW_USER@<server>
   sudo -n true && echo 'sudo ok'
 Then re-run with --i-verified to apply hardening (disable root + password login),
-firewall, fail2ban, sysctl tuning, swap and updates.
+firewall, fail2ban, sysctl tuning, swap, Docker and a full system update
+(add --skip-update to keep the image pinned and unpatched).
 GATE
   exit 0
 fi
@@ -252,8 +256,35 @@ if command -v docker >/dev/null; then
   run systemctl enable --now docker
 fi
 
-# ---- Step 10: verify -------------------------------------------------------
+# ---- Step 10: system update (default on; --skip-update to skip) ------------
+if [ "$SKIP_UPDATE" = 1 ]; then
+  echo "system update SKIPPED (--skip-update) — box is unpatched on purpose"
+else
+  sh -c 'uname -r' > /root/pre-update-kernel.txt 2>/dev/null || true
+  case "$FAMILY" in
+    debian) run apt-get update -y && run env DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade ;;
+    rhel)   run dnf -y upgrade ;;
+    arch)   run pacman -Syu --noconfirm ;;
+    suse)   run zypper --non-interactive update ;;
+  esac
+  if [ -f /var/run/reboot-required ]; then
+    REBOOT_REQUIRED=1
+  elif [ "$FAMILY" = rhel ] && command -v dnf >/dev/null 2>&1 && ! dnf needs-restarting -r >/dev/null 2>&1; then
+    REBOOT_REQUIRED=1
+  fi
+  echo "system update finished (previous kernel recorded in /root/pre-update-kernel.txt)"
+  [ "$REBOOT_REQUIRED" = 1 ] && echo "REBOOT REQUIRED — agree with the user before rebooting"
+fi
+
+# ---- Step 11: verify -------------------------------------------------------
 echo '=== verify ==='
+if [ "$SKIP_UPDATE" = 1 ]; then
+  echo "update: SKIPPED (unpatched by request)"
+elif [ "$REBOOT_REQUIRED" = 1 ]; then
+  echo "update: APPLIED — REBOOT REQUIRED before this box is considered baselined"
+else
+  echo "update: APPLIED"
+fi
 sshd -T 2>/dev/null | grep -Ei 'permitrootlogin|passwordauthentication|kbdinteractive' || true
 sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc 2>/dev/null || true
 swapon --show || true

@@ -53,6 +53,21 @@ Install and enable `chrony`; on Debian/Ubuntu mask `systemd-timesyncd` so it doe
 - arch: `pacman -Sy` then install; no separate auto-update daemon by default.
 - suse: `zypper --non-interactive`; services under `firewalld`.
 
+## System update (Step 10)
+
+Run the full upgrade after the baseline steps, right before the final verify. The index refresh
+happens early (Step 1 on debian).
+
+| family | upgrade command | reboot indicator |
+|---|---|---|
+| debian | `apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade` | `/var/run/reboot-required` exists; `needrestart` lists services |
+| rhel | `dnf -y upgrade` | `dnf needs-restarting -r` exits non-zero |
+| arch | `pacman -Syu --noconfirm` | kernel change → reboot (compare `uname -r` before/after) |
+| suse | `zypper --non-interactive update` | `zypper ps -s` lists services on deleted files |
+
+A kernel/glibc update needs a reboot. Never reboot silently — agree with the user first, reboot
+once, then run the final verification on the post-reboot state.
+
 ## Hostname distro codes (`distro3`)
 
 Used by the `<distro3>-<platform>-<region>` hostname format.

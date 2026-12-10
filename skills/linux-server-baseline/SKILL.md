@@ -21,6 +21,7 @@ the package manager, the admin group name, the firewall implementation and a few
 | `APP_PORTS` | extra inbound ports to open | none |
 | `PLATFORM` | hostname platform segment | ask the user |
 | `REGION` | hostname region segment | ask the user |
+| `UPDATE` | full system update before the final verify | on (skip with `--skip-update`) |
 
 Two habits that prevent lockouts:
 
@@ -314,7 +315,40 @@ sudo usermod -aG docker "$NEW_USER"
 sudo systemctl enable --now docker
 ~~~
 
-## Step 10 — Verify
+## Step 10 — Update the system (default on, skippable)
+
+Fresh cloud images are usually months old and carry known CVEs. The index is refreshed early
+(Step 1); run the **full upgrade here — before the final verification** — so the state you verify
+is the state you ship.
+
+Skip it when you want a reproducible, pinned state: pass `--skip-update`, and say "unpatched by
+request" in the report instead of calling the box baselined.
+
+~~~bash
+# record what you are about to change, for rollback / comparison
+sudo sh -c 'uname -r' | sudo tee /root/pre-update-kernel.txt
+
+# debian
+sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade
+# rhel: sudo dnf -y upgrade
+# arch: sudo pacman -Syu --noconfirm
+# suse: sudo zypper --non-interactive update
+
+# a kernel / systemd / glibc update needs a reboot — detect it, do NOT reboot silently
+[ -f /var/run/reboot-required ] && echo 'REBOOT REQUIRED' || true     # debian
+sudo dnf needs-restarting -r 2>/dev/null || true                      # rhel
+~~~
+
+Rules:
+
+- **Never reboot silently.** Tell the user the box needs a reboot and what will be interrupted,
+  then reboot once — only after they agree.
+- `exit 0` means the command finished, not that the upgrade succeeded. The final verification
+  (Step 11) is what proves it; if a reboot happened, run it **after** the reboot.
+- Keep the current session open until a fresh `sean` login works — a kernel update plus sshd
+  reload is exactly when a lockout would show up.
+
+## Step 11 — Verify
 
 ~~~bash
 sudo sshd -T | grep -Ei 'permitrootlogin|passwordauthentication|kbdinteractive'
@@ -336,3 +370,6 @@ close any old session.
 - Keep sysctl tuning in a single file: on some hosts a second `99-*.conf` sorted later silently
   overrides the first, leaving `somaxconn`/backlogs lower than intended. Always verify **live** values.
 - App ports (proxy/caddy/etc.) are not opened by default — the baseline exposes only SSH.
+- Fresh images are usually months old: the full update runs right before the final verify on
+  purpose, so what you verified is what you ship. `--skip-update` yields a pinned but unpatched
+  state — report it as such.

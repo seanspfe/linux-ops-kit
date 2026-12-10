@@ -23,6 +23,9 @@ Provisions and hardens a fresh Linux server (Debian/Ubuntu, RHEL family, Arch, o
 - sets a normalized hostname `<distro3>-<platform>-<region>` (e.g. `ubu-gcp-tw`);
 - configures firewall (ufw/firewalld) and fail2ban;
 - applies BBR + TCP/network sysctl tuning, adds swap and automatic security updates.
+- runs a **full system update** (kernel + security fixes) right before the final verification, so
+  what you verified is what you ship — pass `--skip-update` to keep the image pinned and
+  unpatched instead.
 
 ### Use it with an agent
 
@@ -99,6 +102,7 @@ sudo bash skills/linux-server-baseline/scripts/baseline.sh \
     --region tw
 # then verify a fresh "sean" login, and re-run to finish hardening:
 sudo bash skills/linux-server-baseline/scripts/baseline.sh --i-verified
+# add --skip-update if you want a pinned, unpatched state instead of a full upgrade
 ~~~
 
 `--i-verified` is the deliberate gate: hardening (disabling root/password login) will not run until
