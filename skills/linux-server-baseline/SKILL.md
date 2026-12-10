@@ -115,6 +115,51 @@ hostnamectl | grep -i 'static hostname'   # verify
 The change does not affect the live SSH session. It applies to new logins and after a reboot; no
 restart is required.
 
+## Step 1c — Common tools: fastfetch and the official Speedtest CLI
+
+**fastfetch** — the maintained system-info tool. `neofetch` was archived in 2024, so keep it only
+as a fallback where `fastfetch` is not packaged:
+
+~~~bash
+sudo apt-get install -y fastfetch || sudo apt-get install -y neofetch      # debian / ubuntu
+sudo dnf install -y fastfetch || sudo dnf install -y neofetch             # rhel / fedora
+sudo pacman -S --noconfirm fastfetch || sudo pacman -S --noconfirm neofetch   # arch
+sudo zypper --non-interactive install fastfetch || \
+  sudo zypper --non-interactive install neofetch                         # suse
+fastfetch --version
+~~~
+
+**Speedtest CLI — use the official Ookla build.** Do **not** install `speedtest-cli` (the unofficial
+Python client): it picks different servers and reports different numbers, and the two get mixed up.
+
+~~~bash
+# debian / ubuntu — official packagecloud repo
+sudo apt-get install -y curl
+curl -s https://packagecloud.io/install/repositories/ookla/speedtest-cli/script.deb.sh | sudo bash
+sudo apt-get install -y speedtest
+
+# rhel / fedora / centos — official packagecloud repo
+curl -s https://packagecloud.io/install/repositories/ookla/speedtest-cli/script.rpm.sh | sudo bash
+sudo dnf install -y speedtest          # `yum` on EL7
+
+# arch / suse — no official repo: use the official tarball
+arch=$(uname -m); case "$arch" in aarch64|arm64) arch=aarch64 ;; *) arch=x86_64 ;; esac
+curl -sL "https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-$arch.tgz" | \
+  sudo tar xz -C /usr/local/bin speedtest
+
+speedtest --version     # expect "Speedtest by Ookla ..."
+~~~
+
+Notes:
+
+- The CLI accepts its licence on first use: `speedtest --accept-license --accept-gdpr`. Run a real
+  measurement **only when the user asks** — it consumes bandwidth.
+- `speedtest --json` gives machine-readable output for trend collection.
+- The Ookla build is proprietary and redistribution is restricted: install it on the host, never
+  vendor the binary into images or repos.
+- If an old or unofficial `speedtest` / `speedtest-cli` is already present, remove it first —
+  non-official binaries conflict (`sudo apt-get remove speedtest-cli`, `sudo yum remove speedtest`).
+
 ## Step 2 — Create "sean" with passwordless sudo (root still allowed here)
 
 Order matters: create the user and install the key while root/password login is still open.

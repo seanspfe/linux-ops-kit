@@ -98,6 +98,33 @@ case "$FAMILY" in
   suse)   run zypper --non-interactive install zsh git curl wget vim htop jq fail2ban chrony ;;
 esac
 
+# ---- Step 1c: common tools (fastfetch, official Speedtest CLI) -------------
+case "$FAMILY" in
+  debian) run apt-get install -y fastfetch || run apt-get install -y neofetch ;;
+  rhel)   run dnf install -y fastfetch || run dnf install -y neofetch ;;
+  arch)   run pacman -S --noconfirm fastfetch || run pacman -S --noconfirm neofetch ;;
+  suse)   run zypper --non-interactive install fastfetch || run zypper --non-interactive install neofetch ;;
+esac
+
+if command -v speedtest >/dev/null 2>&1 && speedtest --version 2>/dev/null | grep -qi ookla; then
+  echo "official Speedtest CLI already installed"
+else
+  case "$FAMILY" in
+    debian)
+      run sh -c 'curl -s https://packagecloud.io/install/repositories/ookla/speedtest-cli/script.deb.sh | bash'
+      run apt-get install -y speedtest
+      ;;
+    rhel)
+      run sh -c 'curl -s https://packagecloud.io/install/repositories/ookla/speedtest-cli/script.rpm.sh | bash'
+      run dnf install -y speedtest
+      ;;
+    arch|suse)
+      SP_ARCH=$(uname -m); case "$SP_ARCH" in aarch64|arm64) SP_ARCH=aarch64 ;; *) SP_ARCH=x86_64 ;; esac
+      run sh -c "curl -sL https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-${SP_ARCH}.tgz | tar xz -C /usr/local/bin speedtest"
+      ;;
+  esac
+fi
+
 # ---- Step 2: user "sean" + passwordless sudo + SSH key ---------------------
 if ! id -u "$NEW_USER" >/dev/null 2>&1; then
   run useradd -m -s "$(command -v zsh)" "$NEW_USER"
@@ -288,4 +315,8 @@ fi
 sshd -T 2>/dev/null | grep -Ei 'permitrootlogin|passwordauthentication|kbdinteractive' || true
 sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc 2>/dev/null || true
 swapon --show || true
+echo "--- tools ---"
+{ fastfetch --version 2>/dev/null || neofetch --version 2>/dev/null || echo "fastfetch/neofetch: missing"; } | head -1
+curl --version 2>/dev/null | head -1 || echo "curl: missing"
+speedtest --version 2>/dev/null | head -1 || echo "speedtest (official): missing"
 echo "done. Open a NEW connection as $NEW_USER before closing this session."

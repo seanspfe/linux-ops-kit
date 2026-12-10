@@ -26,6 +26,8 @@ Provisions and hardens a fresh Linux server (Debian/Ubuntu, RHEL family, Arch, o
 - runs a **full system update** (kernel + security fixes) right before the final verification, so
   what you verified is what you ship — pass `--skip-update` to keep the image pinned and
   unpatched instead.
+- installs the common tools: `curl`, `fastfetch` (`neofetch` as fallback) and the **official
+  Ookla Speedtest CLI** — never the unofficial `speedtest-cli`.
 
 ### Use it with an agent
 

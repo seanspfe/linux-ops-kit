@@ -53,6 +53,23 @@ Install and enable `chrony`; on Debian/Ubuntu mask `systemd-timesyncd` so it doe
 - arch: `pacman -Sy` then install; no separate auto-update daemon by default.
 - suse: `zypper --non-interactive`; services under `firewalld`.
 
+## Common tools (Step 1c)
+
+| tool | debian | rhel | arch | suse |
+|---|---|---|---|---|
+| system info | `fastfetch`, else `neofetch` | `fastfetch`, else `neofetch` | `fastfetch`, else `neofetch` | `fastfetch`, else `neofetch` |
+| speed test | official `speedtest` (packagecloud deb repo) | official `speedtest` (packagecloud rpm repo) | official tarball → `/usr/local/bin/speedtest` | official tarball → `/usr/local/bin/speedtest` |
+
+- `neofetch` was archived in 2024 — it is a fallback only; prefer `fastfetch`.
+- `curl` is part of the base packages (Step 1) and is required by the Ookla repo script.
+- Never install `speedtest-cli` (the Python client): unofficial, different servers, different
+  numbers. Remove any old/unofficial binary before installing the official one.
+- Ookla ships official builds for Linux (x86_64 / i386 / aarch64 / armhf / armel), macOS, Windows
+  and FreeBSD — there is no official Arch or SUSE repo, so use the tarball. The pin `1.2.0` is the
+  current official build (2026-12); check <https://www.speedtest.net/apps/cli> for newer ones.
+- First run needs `--accept-license`; the binary is proprietary and must not be redistributed or
+  baked into images.
+
 ## System update (Step 10)
 
 Run the full upgrade after the baseline steps, right before the final verify. The index refresh
