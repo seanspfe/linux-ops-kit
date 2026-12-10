@@ -20,6 +20,7 @@ Provisions and hardens a fresh Linux server (Debian/Ubuntu, RHEL family, Arch, o
 - creates the admin user **`sean`** with passwordless sudo (`NOPASSWD:ALL`);
 - installs the SSH key, then — **only after you confirm a fresh `sean` login works** — disables root
   login and password authentication;
+- sets a normalized hostname `<distro3>-<platform>-<region>` (e.g. `ubu-gcp-tw`);
 - configures firewall (ufw/firewalld) and fail2ban;
 - applies BBR + TCP/network sysctl tuning, adds swap and automatic security updates.
 
@@ -46,7 +47,9 @@ Any agent with a `SKILL.md` convention can load the folder; agents without one c
 sudo bash skills/linux-server-baseline/scripts/baseline.sh \
     --ssh-port 22 \
     --app-ports "80 443" \
-    --pubkey-file ~/.ssh/id_ed25519.pub
+    --pubkey-file ~/.ssh/id_ed25519.pub \
+    --platform gcp \
+    --region tw
 # then verify a fresh "sean" login, and re-run to finish hardening:
 sudo bash skills/linux-server-baseline/scripts/baseline.sh --i-verified
 ~~~
@@ -65,5 +68,6 @@ use placeholders — replace them before use:
 | `<server-alias>` | the `Host` name you use in `~/.ssh/config` |
 | `<your-user>` | your local admin/login user |
 | `<pubkey>` | path to your SSH public key |
+| `<distro3>` / `<platform>` / `<region>` | hostname segments, see the skill |
 
 No real hostnames, IP addresses, keys, credentials or ssh-config entries are committed here.

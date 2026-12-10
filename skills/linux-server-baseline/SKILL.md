@@ -19,6 +19,8 @@ the package manager, the admin group name, the firewall implementation and a few
 | `SSH_PORT` | sshd listen port | `22` |
 | `PUBKEY` | ed25519 public key to install | ask the user |
 | `APP_PORTS` | extra inbound ports to open | none |
+| `PLATFORM` | hostname platform segment | ask the user |
+| `REGION` | hostname region segment | ask the user |
 
 Two habits that prevent lockouts:
 
@@ -67,6 +69,50 @@ oh-my-zsh for the admin user (theme `gallifrey`, `plugins=(git)`), then set the 
 sudo -u "$NEW_USER" sh -c '[ -d "$HOME/.oh-my-zsh" ] || git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"'
 sudo chsh -s "$(command -v zsh)" "$NEW_USER"
 ~~~
+
+## Step 1b — Hostname
+
+Set a normalized hostname so every box is identifiable at a glance.
+
+Format: **`<distro3>-<platform>-<region>`**, all lowercase — e.g. `ubu-baidu-cn`, `ubu-gcp-tw`.
+
+| Part | Meaning | Examples |
+|---|---|---|
+| `distro3` | first three letters of the distro | `ubu` ubuntu, `deb` debian, `cen` centos, `roc` rocky, `alm` almalinux, `fed` fedora, `arc` arch, `sus` opensuse |
+| `platform` | provider / owner | `gcp`, `aws`, `ali`, `baidu`, `hz`, `vultr`, `dmit` |
+| `region` | country / region code | `cn`, `tw`, `hk`, `jp`, `sg`, `us`, `de` |
+
+Pick `platform` and `region` with the user; derive `distro3` from the detected family (see the table
+above — do not slice the distro name by string position, map it explicitly).
+
+~~~bash
+case "$ID" in
+  ubuntu)          DISTRO3=ubu ;;
+  debian|raspbian) DISTRO3=deb ;;
+  centos)          DISTRO3=cen ;;
+  rocky)           DISTRO3=roc ;;
+  almalinux)       DISTRO3=alm ;;
+  fedora)          DISTRO3=fed ;;
+  arch)            DISTRO3=arc ;;
+  opensuse*|sles)  DISTRO3=sus ;;
+  *)               DISTRO3=$(printf '%s' "$ID" | cut -c1-3) ;;
+esac
+PLATFORM=<platform>          # e.g. gcp
+REGION=<region>              # e.g. tw
+NEW_HOSTNAME="$DISTRO3-$PLATFORM-$REGION"
+
+sudo hostnamectl set-hostname "$NEW_HOSTNAME"
+# keep /etc/hosts pointed at the new name
+if grep -q '^127.0.1.1' /etc/hosts; then
+  sudo sed -i "s/^127.0.1.1.*/127.0.1.1 $NEW_HOSTNAME/" /etc/hosts
+else
+  echo "127.0.1.1 $NEW_HOSTNAME" | sudo tee -a /etc/hosts
+fi
+hostnamectl | grep -i 'static hostname'   # verify
+~~~
+
+The change does not affect the live SSH session. It applies to new logins and after a reboot; no
+restart is required.
 
 ## Step 2 — Create "sean" with passwordless sudo (root still allowed here)
 
@@ -277,6 +323,7 @@ sudo ufw status verbose 2>/dev/null || sudo firewall-cmd --list-all
 sudo fail2ban-client status
 sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc
 swapon --show && free -h && timedatectl
+hostnamectl | grep -i 'static hostname'   # expect <distro3>-<platform>-<region>
 docker --version
 ~~~
 

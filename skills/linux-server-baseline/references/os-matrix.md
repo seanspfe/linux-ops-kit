@@ -52,3 +52,21 @@ Install and enable `chrony`; on Debian/Ubuntu mask `systemd-timesyncd` so it doe
 - rhel: enable `epel-release` and `dnf-plugins-core`; use `systemctl` for timers.
 - arch: `pacman -Sy` then install; no separate auto-update daemon by default.
 - suse: `zypper --non-interactive`; services under `firewalld`.
+
+## Hostname distro codes (`distro3`)
+
+Used by the `<distro3>-<platform>-<region>` hostname format.
+
+| code | distro |
+|---|---|
+| `ubu` | Ubuntu |
+| `deb` | Debian / Raspbian |
+| `cen` | CentOS |
+| `roc` | Rocky |
+| `alm` | AlmaLinux |
+| `fed` | Fedora |
+| `arc` | Arch |
+| `sus` | openSUSE / SLES |
+
+Unknown distros fall back to the first three characters of `$ID`. Map explicitly — do not rely on
+string slicing for the known ones.

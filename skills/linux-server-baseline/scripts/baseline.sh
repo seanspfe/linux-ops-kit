@@ -13,10 +13,13 @@ PUBKEY_FILE=""
 ENABLE_FORWARD=0
 VERIFIED=0
 DRY_RUN=0
+HOSTNAME_PLATFORM=""
+HOSTNAME_REGION=""
 
 usage() {
   echo "usage: baseline.sh [--ssh-port N] [--app-ports '80 443'] [--pubkey-file PATH]"
   echo "                   [--forward] [--i-verified] [--dry-run]"
+  echo "                   [--platform NAME] [--region CODE]"
 }
 
 while [ "$#" -gt 0 ]; do
@@ -24,6 +27,8 @@ while [ "$#" -gt 0 ]; do
     --ssh-port)     SSH_PORT="$2"; shift 2 ;;
     --app-ports)    APP_PORTS="$2"; shift 2 ;;
     --pubkey-file)  PUBKEY_FILE="$2"; shift 2 ;;
+    --platform)     HOSTNAME_PLATFORM="$2"; shift 2 ;;
+    --region)       HOSTNAME_REGION="$2"; shift 2 ;;
     --forward)      ENABLE_FORWARD=1; shift ;;
     --i-verified)   VERIFIED=1; shift ;;
     --dry-run)      DRY_RUN=1; shift ;;
@@ -57,6 +62,30 @@ case "$FAMILY" in
   debian) ADMIN_GROUP=sudo; SSHD_UNIT=ssh ;;
   *)      ADMIN_GROUP=wheel; SSHD_UNIT=sshd ;;
 esac
+# ---- Step 1b: hostname "<distro3>-<platform>-<region>" ---------------------
+if [ -n "$HOSTNAME_PLATFORM" ] && [ -n "$HOSTNAME_REGION" ]; then
+  case "$ID" in
+    ubuntu)          DISTRO3=ubu ;;
+    debian|raspbian) DISTRO3=deb ;;
+    centos)          DISTRO3=cen ;;
+    rocky)           DISTRO3=roc ;;
+    almalinux)       DISTRO3=alm ;;
+    fedora)          DISTRO3=fed ;;
+    arch)            DISTRO3=arc ;;
+    opensuse*|sles)  DISTRO3=sus ;;
+    *)               DISTRO3=$(printf "%s" "$ID" | cut -c1-3) ;;
+  esac
+  NEW_HOSTNAME="$DISTRO3-$HOSTNAME_PLATFORM-$HOSTNAME_REGION"
+  run hostnamectl set-hostname "$NEW_HOSTNAME"
+  if grep -q "^127.0.1.1" /etc/hosts; then
+    run sed -i "s/^127.0.1.1.*/127.0.1.1 $NEW_HOSTNAME/" /etc/hosts
+  else
+    echo "127.0.1.1 $NEW_HOSTNAME" >> /etc/hosts
+  fi
+  echo "hostname set to $NEW_HOSTNAME"
+else
+  echo "hostname unchanged (pass --platform and --region to set <distro3>-<platform>-<region>)"
+fi
 
 # ---- Step 1: base packages -------------------------------------------------
 case "$FAMILY" in
