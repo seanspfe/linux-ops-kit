@@ -41,6 +41,43 @@ ln -s "$PWD/linux-ops-kit/skills/linux-server-baseline" ~/.pi/skills/linux-serve
 Any agent with a `SKILL.md` convention can load the folder; agents without one can still follow
 `SKILL.md` as a plain runbook.
 
+### Example prompts
+
+Once the skill is installed, drive it in natural language — it works in any language. A few
+prompts that map cleanly onto the workflow:
+
+**Bootstrap a brand-new box** (first login as root or the cloud default user):
+
+> Initialize this new server with the linux-server-baseline skill. Platform is `gcp`, region `tw`,
+> my public key is `~/.ssh/id_ed25519.pub`. Create the `sean` user first and stop so I can verify the
+> login, then continue with hardening.
+
+**Audit an existing server** (read-only):
+
+> Use linux-server-baseline to check `<server>` against the baseline — sshd, firewall, fail2ban,
+> BBR/TCP tuning — and list anything that differs.
+
+**Finish hardening after you have verified the login:**
+
+> I have confirmed `ssh sean@<server>` works. Continue with linux-server-baseline: disable root and
+> password login, then set up the firewall, fail2ban, TCP tuning, swap and auto-updates.
+
+**Only set the hostname:**
+
+> Use linux-server-baseline to set the hostname on `<server>` to `ubu-ali-hk`.
+
+**Preview changes first:**
+
+> Run linux-server-baseline on `<server>` in dry-run mode and show me the commands it would run.
+
+**Fix the local SSH config:**
+
+> Use linux-server-baseline to point the `<server-alias>` entry in my local `~/.ssh/config` at user `sean`.
+
+**Run the script directly:**
+
+> Run `skills/linux-server-baseline/scripts/baseline.sh --platform gcp --region tw --dry-run` and summarize the output.
+
 ### Or run the script directly
 
 ~~~bash
