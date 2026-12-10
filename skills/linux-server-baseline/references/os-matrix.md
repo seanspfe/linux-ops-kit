@@ -1,0 +1,54 @@
+# OS matrix
+
+Per-family details the agent needs when running the baseline. Read this when the detected family is
+not `debian`, or when a command in `SKILL.md` does not apply verbatim.
+
+## Package names
+
+| tool | debian/ubuntu | rhel/fedora | arch | suse |
+|---|---|---|---|---|
+| shell | `zsh` | `zsh` | `zsh` | `zsh` |
+| core | `git curl wget vim htop jq` | same | same | same |
+| fail2ban | `fail2ban` | `fail2ban` (**EPEL**) | `fail2ban` | `fail2ban` |
+| firewall | `ufw` | `firewalld` | `nftables`/`ufw` | `firewalld` |
+| time | `chrony` | `chrony` | `chrony` | `chrony` |
+| auto-updates | `unattended-upgrades` | `dnf-automatic` | distro timer | `zypper` timer |
+| docker | `docker.io` or `docker-ce` | `docker-ce` (from repo) | `docker` | `docker` |
+
+## Admin group
+
+- debian/ubuntu: `sudo`
+- rhel/arch/suse: `wheel`
+
+## sshd
+
+- service unit: `ssh` on debian/ubuntu, `sshd` elsewhere.
+- drop-in dir `/etc/ssh/sshd_config.d/` is included by default on Ubuntu 22.04+, Debian 12+,
+  RHEL 9+, Fedora. On RHEL/EL8 check `grep -R 'sshd_config.d' /etc/ssh/sshd_config` first; if absent,
+  append the same directives to `/etc/ssh/sshd_config`.
+- SELinux (rhel) with a non-default SSH port: `semanage port -a -t ssh_port_t -p tcp <port>`
+  (package `policycoreutils-python-utils`).
+
+## fail2ban
+
+- RHEL/Fedora needs EPEL (`dnf install epel-release`) before `fail2ban`.
+- `backend = systemd` works on any systemd host.
+- Ban action: `nftables` where nftables is the firewall; on firewalld hosts use
+  `firewallcmd-ipset` (or `firewallcmd-rich-rules`).
+- If Step 8 masks `systemd-timesyncd`, that unit only exists on Debian/Ubuntu.
+
+## Time sync
+
+Install and enable `chrony`; on Debian/Ubuntu mask `systemd-timesyncd` so it does not fight chrony.
+
+## SELinux / AppArmor
+
+- rhel: SELinux is enforcing by default — check ports and file contexts after moving services.
+- debian/ubuntu: AppArmor — no action needed for this baseline.
+
+## Extras by family
+
+- debian: `apt update` before installing; `needrestart` may prompt.
+- rhel: enable `epel-release` and `dnf-plugins-core`; use `systemctl` for timers.
+- arch: `pacman -Sy` then install; no separate auto-update daemon by default.
+- suse: `zypper --non-interactive`; services under `firewalld`.
